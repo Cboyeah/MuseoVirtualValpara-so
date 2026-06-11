@@ -49,7 +49,7 @@ public class MuseumAudioFeedback : MonoBehaviour
         footstepsSource = gameObject.AddComponent<AudioSource>();
         footstepsSource.playOnAwake = false;
         footstepsSource.spatialBlend = 0f;
-        footstepsSource.volume = 0.18f;
+        footstepsSource.volume = 0.3f;
 
         interactionSource = gameObject.AddComponent<AudioSource>();
         interactionSource.playOnAwake = false;
@@ -94,9 +94,9 @@ public class MuseumAudioFeedback : MonoBehaviour
 
         if (cursorLocked && hasInput && grounded && Time.time >= nextStepTime)
         {
-            footstepsSource.pitch = Random.Range(0.92f, 1.08f);
-            footstepsSource.PlayOneShot(footstepClip, 0.55f);
-            nextStepTime = Time.time + 0.42f;
+            footstepsSource.pitch = Random.Range(0.88f, 1.12f);
+            footstepsSource.PlayOneShot(footstepClip, Random.Range(0.62f, 0.82f));
+            nextStepTime = Time.time + Random.Range(0.34f, 0.43f);
         }
     }
 
@@ -109,17 +109,18 @@ public class MuseumAudioFeedback : MonoBehaviour
     private AudioClip CreateFootstepClip()
     {
         const int sampleRate = 44100;
-        int samples = Mathf.RoundToInt(sampleRate * 0.16f);
+        int samples = Mathf.RoundToInt(sampleRate * 0.18f);
         float[] data = new float[samples];
         System.Random random = new System.Random(144);
 
         for (int i = 0; i < samples; i++)
         {
             float t = i / (float)sampleRate;
-            float envelope = Mathf.Exp(-t * 18f);
-            float lowTap = Mathf.Sin(2f * Mathf.PI * 95f * t) * 0.35f;
-            float grain = ((float)random.NextDouble() * 2f - 1f) * 0.18f;
-            data[i] = (lowTap + grain) * envelope;
+            float envelope = Mathf.Exp(-t * 16f);
+            float heel = Mathf.Sin(2f * Mathf.PI * 78f * t) * 0.28f;
+            float sole = Mathf.Sin(2f * Mathf.PI * 145f * t) * 0.14f;
+            float grain = ((float)random.NextDouble() * 2f - 1f) * 0.16f;
+            data[i] = (heel + sole + grain) * envelope;
         }
 
         AudioClip clip = AudioClip.Create("SFX_Paso_Museo", samples, 1, sampleRate, false);

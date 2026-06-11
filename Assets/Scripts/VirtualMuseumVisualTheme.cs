@@ -28,6 +28,10 @@ public class VirtualMuseumVisualTheme : MonoBehaviour
     private Material interactiveMaterial;
     private Material trimMaterial;
     private Material lightStripMaterial;
+    private Material plaqueMaterial;
+    private Material decorativeCanvasMaterialA;
+    private Material decorativeCanvasMaterialB;
+    private Material decorativeCanvasMaterialC;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Bootstrap()
@@ -173,6 +177,8 @@ public class VirtualMuseumVisualTheme : MonoBehaviour
         ApplySceneLighting();
         ApplyMuseumMaterials();
         ApplyMuseumDetails();
+        ApplyExhibitPlaques();
+        ApplyDecorativeFrames();
         ApplyUiTheme();
         ApplyMenuTheme();
     }
@@ -193,6 +199,10 @@ public class VirtualMuseumVisualTheme : MonoBehaviour
         interactiveMaterial = CreateStandardMaterial("MAT_Runtime_PuntoInteractivo_Azul", new Color(0.055f, 0.22f, 0.44f, 1f), 0.5f, 0f, new Color(0.01f, 0.045f, 0.075f));
         trimMaterial = CreateStandardMaterial("MAT_Runtime_Moldura_GrisAzulado", new Color(0.16f, 0.22f, 0.28f, 1f), 0.4f, 0f);
         lightStripMaterial = CreateStandardMaterial("MAT_Runtime_Linea_Luminosa", new Color(1f, 0.96f, 0.84f, 1f), 0.1f, 0f, new Color(0.25f, 0.21f, 0.12f));
+        plaqueMaterial = CreateStandardMaterial("MAT_Runtime_Placa_Dorada", new Color(0.93f, 0.72f, 0.28f, 1f), 0.36f, 0f, new Color(0.12f, 0.07f, 0.015f));
+        decorativeCanvasMaterialA = CreateStandardMaterial("MAT_Runtime_Cuadro_Decorativo_A", new Color(0.78f, 0.84f, 0.88f, 1f), 0.28f, 0f);
+        decorativeCanvasMaterialB = CreateStandardMaterial("MAT_Runtime_Cuadro_Decorativo_B", new Color(0.62f, 0.70f, 0.58f, 1f), 0.3f, 0f);
+        decorativeCanvasMaterialC = CreateStandardMaterial("MAT_Runtime_Cuadro_Decorativo_C", new Color(0.82f, 0.72f, 0.58f, 1f), 0.32f, 0f);
     }
 
     private void ApplySceneLighting()
@@ -204,24 +214,37 @@ public class VirtualMuseumVisualTheme : MonoBehaviour
         }
 
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.72f, 0.79f, 0.88f);
-        RenderSettings.ambientEquatorColor = new Color(0.55f, 0.62f, 0.72f);
-        RenderSettings.ambientGroundColor = new Color(0.35f, 0.32f, 0.28f);
-        RenderSettings.reflectionIntensity = 0.35f;
+        RenderSettings.ambientSkyColor = new Color(0.48f, 0.54f, 0.62f);
+        RenderSettings.ambientEquatorColor = new Color(0.36f, 0.39f, 0.43f);
+        RenderSettings.ambientGroundColor = new Color(0.23f, 0.22f, 0.2f);
+        RenderSettings.reflectionIntensity = 0.22f;
 
         Light directional = FindObject("Luz_Direccional")?.GetComponent<Light>() ?? FindObject("Directional Light")?.GetComponent<Light>();
         if (directional != null)
         {
             directional.color = new Color(1f, 0.96f, 0.86f);
-            directional.intensity = 0.88f;
+            directional.intensity = 0.38f;
             directional.shadows = LightShadows.Soft;
         }
 
-        if (FindObject("Luz_ApoyoCentral_Museo") == null && FindObject("Sala3D") != null)
+        ApplyLampLighting();
+    }
+
+    private void ApplyLampLighting()
+    {
+        foreach (GameObject lampLightObject in FindObjectsStartingWith("Luz_Lampara_"))
         {
-            CreatePointLight("Luz_ApoyoCentral_Museo", new Vector3(0f, 3.55f, 0f), 0.85f, 16f, new Color(1f, 0.95f, 0.82f));
-            CreatePointLight("Luz_ApoyoNorte_Museo", new Vector3(0f, 3.25f, 6.4f), 0.42f, 8f, new Color(0.9f, 0.96f, 1f));
-            CreatePointLight("Luz_ApoyoSur_Museo", new Vector3(0f, 3.25f, -6.4f), 0.42f, 8f, new Color(0.9f, 0.96f, 1f));
+            Light lampLight = lampLightObject.GetComponent<Light>();
+            if (lampLight == null)
+            {
+                continue;
+            }
+
+            lampLight.type = LightType.Point;
+            lampLight.color = new Color(1f, 0.86f, 0.58f);
+            lampLight.intensity = 1.15f;
+            lampLight.range = 8.5f;
+            lampLight.shadows = LightShadows.None;
         }
     }
 
@@ -293,6 +316,120 @@ public class VirtualMuseumVisualTheme : MonoBehaviour
 
         CreateTrim("Linea_Techo_Norte", parent, new Vector3(0f, 3.82f, 7.2f), new Vector3(12f, 0.035f, 0.035f), lightStripMaterial);
         CreateTrim("Linea_Techo_Sur", parent, new Vector3(0f, 3.82f, -7.2f), new Vector3(12f, 0.035f, 0.035f), lightStripMaterial);
+    }
+
+    private void ApplyExhibitPlaques()
+    {
+        foreach (GameObject labelObject in FindObjectsStartingWith("Rotulo_"))
+        {
+            TMP_Text label = labelObject.GetComponent<TMP_Text>();
+            Transform frame = labelObject.transform.parent;
+            if (label == null || frame == null)
+            {
+                continue;
+            }
+
+            string plaqueId = labelObject.name.Substring("Rotulo_".Length);
+            if (frame.Find("Placa_" + plaqueId) == null)
+            {
+                CreateExhibitPlaque(frame, plaqueId);
+            }
+
+            label.transform.localPosition = new Vector3(0f, 1.16f, -0.22f);
+            label.transform.localRotation = Quaternion.identity;
+            label.transform.localScale = Vector3.one * 0.075f;
+            label.color = GrayDark;
+            label.fontStyle = FontStyles.Bold;
+            label.alignment = TextAlignmentOptions.Center;
+            label.textWrappingMode = TextWrappingModes.Normal;
+            label.overflowMode = TextOverflowModes.Ellipsis;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 2.1f;
+            label.fontSizeMax = 3.4f;
+            label.margin = new Vector4(0.55f, 0.1f, 0.55f, 0.1f);
+            label.rectTransform.sizeDelta = new Vector2(18.5f, 2.2f);
+        }
+    }
+
+    private void CreateExhibitPlaque(Transform frame, string plaqueId)
+    {
+        CreatePlaquePart("Placa_" + plaqueId, frame, new Vector3(0f, 1.16f, -0.15f), new Vector3(1.58f, 0.34f, 0.035f), plaqueMaterial);
+        CreatePlaquePart("BordePlacaSuperior_" + plaqueId, frame, new Vector3(0f, 1.35f, -0.19f), new Vector3(1.68f, 0.035f, 0.045f), trimMaterial);
+        CreatePlaquePart("BordePlacaInferior_" + plaqueId, frame, new Vector3(0f, 0.97f, -0.19f), new Vector3(1.68f, 0.035f, 0.045f), trimMaterial);
+        CreatePlaquePart("BordePlacaIzquierdo_" + plaqueId, frame, new Vector3(-0.84f, 1.16f, -0.19f), new Vector3(0.035f, 0.38f, 0.045f), trimMaterial);
+        CreatePlaquePart("BordePlacaDerecho_" + plaqueId, frame, new Vector3(0.84f, 1.16f, -0.19f), new Vector3(0.035f, 0.38f, 0.045f), trimMaterial);
+    }
+
+    private void CreatePlaquePart(string name, Transform parent, Vector3 localPosition, Vector3 localScale, Material material)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.name = name;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localRotation = Quaternion.identity;
+        part.transform.localScale = localScale;
+        part.GetComponent<Renderer>().sharedMaterial = material;
+
+        Collider collider = part.GetComponent<Collider>();
+        if (collider != null)
+        {
+            Destroy(collider);
+        }
+    }
+
+    private void ApplyDecorativeFrames()
+    {
+        if (FindObject("Cuadros_Decorativos_Museo") != null || FindObject("Sala3D") == null)
+        {
+            return;
+        }
+
+        Transform parent = FindObject("Sala3D").transform;
+        GameObject root = new GameObject("Cuadros_Decorativos_Museo");
+        root.transform.SetParent(parent, false);
+
+        CreateDecorativeFrame(root.transform, "Oeste_01", new Vector3(-9.34f, 2.12f, -5.4f), Quaternion.Euler(0f, 90f, 0f), decorativeCanvasMaterialA);
+        CreateDecorativeFrame(root.transform, "Oeste_02", new Vector3(-9.34f, 2.18f, -1.7f), Quaternion.Euler(0f, 90f, 0f), decorativeCanvasMaterialB);
+        CreateDecorativeFrame(root.transform, "Oeste_03", new Vector3(-9.34f, 2.12f, 2.1f), Quaternion.Euler(0f, 90f, 0f), decorativeCanvasMaterialC);
+
+        CreateDecorativeFrame(root.transform, "Este_01", new Vector3(9.34f, 2.12f, -5.4f), Quaternion.Euler(0f, -90f, 0f), decorativeCanvasMaterialC);
+        CreateDecorativeFrame(root.transform, "Este_02", new Vector3(9.34f, 2.18f, -1.7f), Quaternion.Euler(0f, -90f, 0f), decorativeCanvasMaterialA);
+        CreateDecorativeFrame(root.transform, "Este_03", new Vector3(9.34f, 2.12f, 2.1f), Quaternion.Euler(0f, -90f, 0f), decorativeCanvasMaterialB);
+
+        CreateDecorativeFrame(root.transform, "Sur_01", new Vector3(-4.8f, 2.15f, -9.34f), Quaternion.Euler(0f, 180f, 0f), decorativeCanvasMaterialB);
+        CreateDecorativeFrame(root.transform, "Sur_02", new Vector3(0f, 2.2f, -9.34f), Quaternion.Euler(0f, 180f, 0f), decorativeCanvasMaterialA);
+        CreateDecorativeFrame(root.transform, "Sur_03", new Vector3(4.8f, 2.15f, -9.34f), Quaternion.Euler(0f, 180f, 0f), decorativeCanvasMaterialC);
+    }
+
+    private void CreateDecorativeFrame(Transform parent, string frameId, Vector3 position, Quaternion rotation, Material canvasMaterial)
+    {
+        GameObject frame = new GameObject("CuadroDecorativo_" + frameId);
+        frame.transform.SetParent(parent, false);
+        frame.transform.localPosition = position;
+        frame.transform.localRotation = rotation;
+
+        CreateDecorativeFramePart("Fondo", frame.transform, Vector3.zero, new Vector3(1.25f, 0.82f, 0.04f), wallMaterial);
+        CreateDecorativeFramePart("Lienzo", frame.transform, new Vector3(0f, 0f, -0.045f), new Vector3(1.08f, 0.66f, 0.03f), canvasMaterial);
+        CreateDecorativeFramePart("BordeSuperior", frame.transform, new Vector3(0f, 0.47f, -0.03f), new Vector3(1.38f, 0.08f, 0.08f), trimMaterial);
+        CreateDecorativeFramePart("BordeInferior", frame.transform, new Vector3(0f, -0.47f, -0.03f), new Vector3(1.38f, 0.08f, 0.08f), trimMaterial);
+        CreateDecorativeFramePart("BordeIzquierdo", frame.transform, new Vector3(-0.69f, 0f, -0.03f), new Vector3(0.08f, 0.9f, 0.08f), trimMaterial);
+        CreateDecorativeFramePart("BordeDerecho", frame.transform, new Vector3(0.69f, 0f, -0.03f), new Vector3(0.08f, 0.9f, 0.08f), trimMaterial);
+    }
+
+    private void CreateDecorativeFramePart(string name, Transform parent, Vector3 localPosition, Vector3 localScale, Material material)
+    {
+        GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        part.name = name;
+        part.transform.SetParent(parent, false);
+        part.transform.localPosition = localPosition;
+        part.transform.localScale = localScale;
+        part.GetComponent<Renderer>().sharedMaterial = material;
+
+        Collider collider = part.GetComponent<Collider>();
+        if (collider != null)
+        {
+            Destroy(collider);
+        }
     }
 
     private void ApplyUiTheme()
@@ -536,7 +673,6 @@ public class VirtualMuseumVisualTheme : MonoBehaviour
         SetAnchoredRect("BtnOpcionC", new Vector2(0f, -122f), new Vector2(600f, 72f));
         SetAnchoredRect("txtFeedback", new Vector2(0f, -210f), new Vector2(620f, 64f));
         SetAnchoredRect("BtnSiguienteQuiz", new Vector2(0f, -282f), new Vector2(210f, 46f));
-        SetAnchoredRect("BtnCerrarQuiz", new Vector2(312f, 280f), new Vector2(42f, 42f));
 
         StyleQuizText("TxtPreguntaQuiz", 18f, 24f, TextAlignmentOptions.Center);
         StyleQuizText("txtFeedback", 14f, 18f, TextAlignmentOptions.Center);
@@ -677,19 +813,6 @@ public class VirtualMuseumVisualTheme : MonoBehaviour
         {
             Destroy(collider);
         }
-    }
-
-    private void CreatePointLight(string name, Vector3 position, float intensity, float range, Color color)
-    {
-        GameObject lightObject = new GameObject(name);
-        lightObject.transform.position = position;
-
-        Light light = lightObject.AddComponent<Light>();
-        light.type = LightType.Point;
-        light.color = color;
-        light.intensity = intensity;
-        light.range = range;
-        light.shadows = LightShadows.None;
     }
 
     private void AssignMaterial(string objectName, Material material)
