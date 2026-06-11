@@ -25,9 +25,7 @@ public class VirtualMuseumVisualTheme : MonoBehaviour
     private Material floorMaterial;
     private Material wallMaterial;
     private Material ceilingMaterial;
-    private Material pedestalMaterial;
     private Material interactiveMaterial;
-    private Material interactiveAccentMaterial;
     private Material trimMaterial;
     private Material lightStripMaterial;
 
@@ -192,9 +190,7 @@ public class VirtualMuseumVisualTheme : MonoBehaviour
         floorMaterial = CreateStandardMaterial("MAT_Runtime_Piso_MaderaSobria", new Color(0.54f, 0.455f, 0.34f, 1f), 0.42f, 0f);
         wallMaterial = CreateStandardMaterial("MAT_Runtime_Pared_Academica", new Color(0.899f, 0.925f, 0.955f, 1f), 0.32f, 0f);
         ceilingMaterial = CreateStandardMaterial("MAT_Runtime_Techo_Claro", new Color(0.84f, 0.88f, 0.92f, 1f), 0.28f, 0f);
-        pedestalMaterial = CreateStandardMaterial("MAT_Runtime_Pedestal_AzulProfundo", new Color(0.105f, 0.145f, 0.19f, 1f), 0.58f, 0f);
         interactiveMaterial = CreateStandardMaterial("MAT_Runtime_PuntoInteractivo_Azul", new Color(0.055f, 0.22f, 0.44f, 1f), 0.5f, 0f, new Color(0.01f, 0.045f, 0.075f));
-        interactiveAccentMaterial = CreateStandardMaterial("MAT_Runtime_Acento_Rojo", new Color(0.78f, 0.12f, 0.12f, 1f), 0.45f, 0f, new Color(0.07f, 0.01f, 0.01f));
         trimMaterial = CreateStandardMaterial("MAT_Runtime_Moldura_GrisAzulado", new Color(0.16f, 0.22f, 0.28f, 1f), 0.4f, 0f);
         lightStripMaterial = CreateStandardMaterial("MAT_Runtime_Linea_Luminosa", new Color(1f, 0.96f, 0.84f, 1f), 0.1f, 0f, new Color(0.25f, 0.21f, 0.12f));
     }
@@ -241,13 +237,28 @@ public class VirtualMuseumVisualTheme : MonoBehaviour
 
         foreach (GameObject pedestal in FindObjectsStartingWith("Pedestal_"))
         {
-            AssignMaterial(pedestal, pedestalMaterial);
+            Renderer renderer = pedestal.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                renderer.enabled = false;
+            }
+
+            Collider collider = pedestal.GetComponent<Collider>();
+            if (collider != null)
+            {
+                collider.enabled = false;
+            }
         }
 
         foreach (GameObject punto in FindObjectsStartingWith("Obj_"))
         {
             AssignMaterial(punto, interactiveMaterial);
-            AddInteractionAccent(punto.transform);
+
+            Renderer renderer = punto.GetComponent<Renderer>();
+            if (renderer != null)
+            {
+                renderer.enabled = false;
+            }
         }
 
         foreach (GameObject label in FindObjectsStartingWith("Txt_"))
@@ -262,6 +273,7 @@ public class VirtualMuseumVisualTheme : MonoBehaviour
             text.fontSize = Mathf.Max(text.fontSize, 2.8f);
             text.fontStyle = FontStyles.Bold;
             text.alignment = TextAlignmentOptions.Center;
+            text.gameObject.SetActive(false);
         }
     }
 
@@ -649,27 +661,6 @@ public class VirtualMuseumVisualTheme : MonoBehaviour
         text.fontStyle = FontStyles.Normal;
         text.characterSpacing = 0f;
         text.lineSpacing = 6f;
-    }
-
-    private void AddInteractionAccent(Transform target)
-    {
-        if (target == null || target.Find("Anillo_Interaccion_PUCV") != null)
-        {
-            return;
-        }
-
-        GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        ring.name = "Anillo_Interaccion_PUCV";
-        ring.transform.SetParent(target, false);
-        ring.transform.localPosition = new Vector3(0f, -0.58f, 0f);
-        ring.transform.localScale = new Vector3(1.55f, 0.035f, 1.55f);
-        ring.GetComponent<Renderer>().sharedMaterial = interactiveAccentMaterial;
-
-        Collider ringCollider = ring.GetComponent<Collider>();
-        if (ringCollider != null)
-        {
-            Destroy(ringCollider);
-        }
     }
 
     private void CreateTrim(string name, Transform parent, Vector3 position, Vector3 scale, Material material)

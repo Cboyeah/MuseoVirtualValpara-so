@@ -46,6 +46,7 @@ public class InteractionManager : MonoBehaviour
 
                 if (lugar != null && lugar.datos != null)
                 {
+                    MuseumAudioFeedback.PlayInteraction();
                     uiManager.MostrarLugar(lugar.datos);
                 }
             }
