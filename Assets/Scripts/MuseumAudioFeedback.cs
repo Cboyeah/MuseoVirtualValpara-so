@@ -5,8 +5,15 @@ public class MuseumAudioFeedback : MonoBehaviour
 {
     private static MuseumAudioFeedback instance;
 
+    [Header("Runtime Audio")]
+    public bool enableMovementFootsteps = false;
+    public float ambientVolume = 0.16f;
+    public float interactionVolume = 0.42f;
+
+    private AudioSource ambientSource;
     private AudioSource footstepsSource;
     private AudioSource interactionSource;
+    private AudioClip ambientClip;
     private AudioClip footstepClip;
     private AudioClip interactionClip;
 
@@ -32,7 +39,7 @@ public class MuseumAudioFeedback : MonoBehaviour
 
         if (instance.interactionSource != null && instance.interactionClip != null)
         {
-            instance.interactionSource.PlayOneShot(instance.interactionClip, 0.42f);
+            instance.interactionSource.PlayOneShot(instance.interactionClip, instance.interactionVolume);
         }
     }
 
@@ -46,18 +53,28 @@ public class MuseumAudioFeedback : MonoBehaviour
 
     private void Awake()
     {
+        ambientSource = gameObject.AddComponent<AudioSource>();
+        ambientSource.playOnAwake = false;
+        ambientSource.loop = true;
+        ambientSource.spatialBlend = 0f;
+        ambientSource.volume = ambientVolume;
+
         footstepsSource = gameObject.AddComponent<AudioSource>();
         footstepsSource.playOnAwake = false;
         footstepsSource.spatialBlend = 0f;
-        footstepsSource.volume = 0.3f;
+        footstepsSource.volume = 0.12f;
 
         interactionSource = gameObject.AddComponent<AudioSource>();
         interactionSource.playOnAwake = false;
         interactionSource.spatialBlend = 0f;
-        interactionSource.volume = 0.45f;
+        interactionSource.volume = interactionVolume;
 
+        ambientClip = CreateAmbientClip();
         footstepClip = CreateFootstepClip();
         interactionClip = CreateInteractionClip();
+
+        ambientSource.clip = ambientClip;
+        ambientSource.Play();
     }
 
     private void OnEnable()
@@ -78,13 +95,21 @@ public class MuseumAudioFeedback : MonoBehaviour
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         FindPlayerController();
+        EnsureAmbientPlaying();
     }
 
     private void Update()
     {
+        EnsureAmbientPlaying();
+
         if (playerController == null)
         {
             FindPlayerController();
+            return;
+        }
+
+        if (!enableMovementFootsteps)
+        {
             return;
         }
 
@@ -97,6 +122,20 @@ public class MuseumAudioFeedback : MonoBehaviour
             footstepsSource.pitch = Random.Range(0.88f, 1.12f);
             footstepsSource.PlayOneShot(footstepClip, Random.Range(0.62f, 0.82f));
             nextStepTime = Time.time + Random.Range(0.34f, 0.43f);
+        }
+    }
+
+    private void EnsureAmbientPlaying()
+    {
+        if (ambientSource == null || ambientClip == null)
+        {
+            return;
+        }
+
+        ambientSource.volume = ambientVolume;
+        if (!ambientSource.isPlaying)
+        {
+            ambientSource.Play();
         }
     }
 
@@ -124,6 +163,42 @@ public class MuseumAudioFeedback : MonoBehaviour
         }
 
         AudioClip clip = AudioClip.Create("SFX_Paso_Museo", samples, 1, sampleRate, false);
+        clip.SetData(data, 0);
+        return clip;
+    }
+
+    private AudioClip CreateAmbientClip()
+    {
+        const int sampleRate = 44100;
+        const float duration = 10f;
+        int samples = Mathf.RoundToInt(sampleRate * duration);
+        float[] data = new float[samples];
+        System.Random random = new System.Random(731);
+        float filteredNoise = 0f;
+
+        for (int i = 0; i < samples; i++)
+        {
+            float t = i / (float)sampleRate;
+            float normalized = i / (float)(samples - 1);
+            float fadeIn = Mathf.Clamp01(normalized / 0.08f);
+            float fadeOut = Mathf.Clamp01((1f - normalized) / 0.08f);
+            float fade = Mathf.Min(fadeIn, fadeOut);
+
+            float rawNoise = ((float)random.NextDouble() * 2f - 1f);
+            filteredNoise = Mathf.Lerp(filteredNoise, rawNoise, 0.0025f);
+
+            float roomTone =
+                Mathf.Sin(2f * Mathf.PI * 55f * t) * 0.010f +
+                Mathf.Sin(2f * Mathf.PI * 110f * t) * 0.006f +
+                Mathf.Sin(2f * Mathf.PI * 220f * t) * 0.0035f;
+
+            float warmAir = filteredNoise * 0.028f;
+            float slowShimmer = Mathf.Sin(2f * Mathf.PI * 0.17f * t) * 0.006f;
+
+            data[i] = (roomTone + warmAir + slowShimmer) * fade;
+        }
+
+        AudioClip clip = AudioClip.Create("AMB_Museo_Patrimonial_Suave", samples, 1, sampleRate, false);
         clip.SetData(data, 0);
         return clip;
     }

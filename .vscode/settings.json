@@ -67,6 +67,6 @@
         "*.sln": "*.csproj",
         "*.slnx": "*.csproj"
     },
-    "dotnet.defaultSolution": "Proyecto.slnx",
+    "dotnet.defaultSolution": "MuseoVirtualValpara-so-2026-06-11-01-11-14.slnx",
     "dotnet.enableWorkspaceBasedDevelopment": false
 }

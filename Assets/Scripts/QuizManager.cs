@@ -26,11 +26,11 @@ public class PreguntaQuizGeneral
 
 public class QuizManager : MonoBehaviour
 {
-    private static readonly Color QuizBlue = new Color(0f, 0.231f, 0.478f);
-    private static readonly Color QuizRed = new Color(0.776f, 0.157f, 0.157f);
-    private static readonly Color QuizGreen = new Color(0.11f, 0.52f, 0.28f);
-    private static readonly Color QuizWhite = Color.white;
-    private static readonly Color QuizText = new Color(0.184f, 0.227f, 0.271f);
+    private static readonly Color QuizBlue = new Color(0.20f, 0.12f, 0.07f);
+    private static readonly Color QuizRed = new Color(0.55f, 0.12f, 0.08f);
+    private static readonly Color QuizGreen = new Color(0.20f, 0.42f, 0.20f);
+    private static readonly Color QuizWhite = new Color(1f, 0.90f, 0.68f);
+    private static readonly Color QuizText = new Color(0.23f, 0.16f, 0.10f);
 
     [Header("Paneles")]
     public GameObject panelInfo;
@@ -55,6 +55,7 @@ public class QuizManager : MonoBehaviour
     private int indiceActual = 0;
     private int puntaje = 0;
     private bool respondido = false;
+    private bool restaurarPanelesAlCerrar = true;
 
     void Awake()
     {
@@ -77,6 +78,18 @@ public class QuizManager : MonoBehaviour
 
     public void AbrirQuiz()
     {
+        AbrirQuiz(true);
+    }
+
+    public void AbrirQuizIndependiente()
+    {
+        AbrirQuiz(false);
+    }
+
+    private void AbrirQuiz(bool restaurarPanelesAlCerrar)
+    {
+        this.restaurarPanelesAlCerrar = restaurarPanelesAlCerrar;
+
         if (panelInfo != null)
         {
             panelInfo.SetActive(false);
@@ -134,7 +147,7 @@ public class QuizManager : MonoBehaviour
 
         PreguntaQuizGeneral preguntaActual = preguntasSeleccionadas[indiceActual];
 
-        txtTituloQuiz.text = "Quiz cultural de Valparaíso";
+        txtTituloQuiz.text = "Quiz Cultural de Valpara\u00EDso";
         txtProgresoQuiz.text = "Pregunta " + (indiceActual + 1) + " de " + preguntasSeleccionadas.Count;
         txtPreguntaQuiz.text = preguntaActual.pregunta;
         txtFeedbackQuiz.text = "";
@@ -249,6 +262,14 @@ public class QuizManager : MonoBehaviour
             panelQuiz.SetActive(false);
         }
 
+        if (!restaurarPanelesAlCerrar)
+        {
+            RestaurarBotonesOpciones();
+            CerrarContenedorQuizIndependiente();
+            restaurarPanelesAlCerrar = true;
+            return;
+        }
+
         if (panelInfo != null)
         {
             panelInfo.SetActive(true);
@@ -270,6 +291,48 @@ public class QuizManager : MonoBehaviour
         }
 
         RestaurarBotonesOpciones();
+        restaurarPanelesAlCerrar = true;
+    }
+
+    private void CerrarContenedorQuizIndependiente()
+    {
+        GameObject panelUI = BuscarObjetoEscena("PanelUI");
+        if (panelUI != null)
+        {
+            panelUI.SetActive(false);
+        }
+
+        PlayerController player = BuscarComponenteEscena<PlayerController>();
+        if (player != null)
+        {
+            player.SetCursorLocked(true);
+        }
+    }
+
+    private static GameObject BuscarObjetoEscena(string nombre)
+    {
+        foreach (GameObject obj in Resources.FindObjectsOfTypeAll<GameObject>())
+        {
+            if (obj.scene.IsValid() && obj.name == nombre)
+            {
+                return obj;
+            }
+        }
+
+        return null;
+    }
+
+    private static T BuscarComponenteEscena<T>() where T : Component
+    {
+        foreach (T component in Resources.FindObjectsOfTypeAll<T>())
+        {
+            if (component.gameObject.scene.IsValid())
+            {
+                return component;
+            }
+        }
+
+        return null;
     }
 
     void RestaurarBotonesOpciones()

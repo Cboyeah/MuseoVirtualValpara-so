@@ -40,14 +40,26 @@ public class InteractionManager : MonoBehaviour
                 0f
             ));
 
-            if (Physics.Raycast(ray, out RaycastHit hit, rayDistance))
+            RaycastHit[] hits = Physics.RaycastAll(ray, rayDistance);
+            System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+            foreach (RaycastHit hit in hits)
             {
-                LugarInteractivo lugar = hit.collider.GetComponent<LugarInteractivo>();
+                QuizPaintingInteractivo quizPainting = hit.collider.GetComponent<QuizPaintingInteractivo>() ?? hit.collider.GetComponentInParent<QuizPaintingInteractivo>();
+                if (quizPainting != null)
+                {
+                    MuseumAudioFeedback.PlayInteraction();
+                    uiManager.MostrarQuizCultural();
+                    return;
+                }
+
+                LugarInteractivo lugar = hit.collider.GetComponent<LugarInteractivo>() ?? hit.collider.GetComponentInParent<LugarInteractivo>();
 
                 if (lugar != null && lugar.datos != null)
                 {
                     MuseumAudioFeedback.PlayInteraction();
                     uiManager.MostrarLugar(lugar.datos);
+                    return;
                 }
             }
         }

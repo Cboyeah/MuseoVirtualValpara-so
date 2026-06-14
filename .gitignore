@@ -42,3 +42,18 @@ Thumbs.db
 *.aab
 *.unitypackage
 *.app
+
+# Exclude heavy 3D models from git tracking
+[Aa]ssets/models/
+[Aa]ssets/Resources/GalleryModel/
+
+# Local development metadata
+.agents/
+.codex/
+.claude/
+.cursor/
+.github/copilot-instructions.md
+skills-lock.json
+asda.md
+ProjectSettings/Packages/com.unity.ai.assistant/
+/package-lock.json
